@@ -1,19 +1,20 @@
 "use client";
 
 import { Canvas } from "@react-three/fiber";
-import { OrbitControls, Torus, TorusKnot } from "@react-three/drei";
+import { OrbitControls, Torus, TorusKnot, AdaptiveDpr } from "@react-three/drei";
 import { EffectComposer, Bloom } from "@react-three/postprocessing";
 import Header from "../../components/Header";
 import Footer from "../../components/Footer";
+import { Suspense } from "react";
 
 function ServiceShapes() {
   return (
     <group>
-      <Torus args={[1, 0.3, 16, 32]} position={[-2, 0, 0]} rotation={[0.5, 0.5, 0]}>
-        <meshStandardMaterial color="#6366f1" emissive="#6366f1" emissiveIntensity={0.4} />
+      <Torus args={[1, 0.3, 8, 16]} position={[-2, 0, 0]} rotation={[0.5, 0.5, 0]}>
+        <meshBasicMaterial color="#6366f1" />
       </Torus>
-      <TorusKnot args={[0.8, 0.2, 100, 16]} position={[2, 0, 0]} rotation={[0.3, 0.8, 0]}>
-        <meshStandardMaterial color="#a855f7" emissive="#a855f7" emissiveIntensity={0.4} />
+      <TorusKnot args={[0.8, 0.2, 48, 8]} position={[2, 0, 0]} rotation={[0.3, 0.8, 0]}>
+        <meshBasicMaterial color="#a855f7" />
       </TorusKnot>
     </group>
   );
@@ -146,15 +147,21 @@ export default function ServicesPage() {
       {/* Hero Section */}
       <section className="relative w-full h-[60vh] flex items-center justify-center">
         <div className="absolute inset-0 z-0">
-          <Canvas camera={{ fov: 50, position: [0, 0, 5] }}>
-            <OrbitControls enableZoom={false} autoRotate autoRotateSpeed={0.8} />
-            <ambientLight intensity={0.5} />
-            <pointLight position={[10, 10, 10]} intensity={1} />
-            <pointLight position={[-10, -10, -10]} intensity={0.5} color="#ec4899" />
-            <ServiceShapes />
-            <EffectComposer>
-              <Bloom intensity={2} luminanceThreshold={0} luminanceSmoothing={0.9} />
-            </EffectComposer>
+          <Canvas 
+            camera={{ fov: 50, position: [0, 0, 5] }}
+            dpr={[0.5, 1]}
+            gl={{ antialias: false, powerPreference: "high-performance" }}
+          >
+            <Suspense fallback={null}>
+              <AdaptiveDpr pixelated />
+              <OrbitControls enableZoom={false} autoRotate autoRotateSpeed={0.4} enableDamping dampingFactor={0.05} />
+              <ambientLight intensity={0.5} />
+              <pointLight position={[10, 10, 10]} intensity={1} />
+              <ServiceShapes />
+              <EffectComposer multisampling={0}>
+                <Bloom intensity={1.2} luminanceThreshold={0.2} luminanceSmoothing={0.9} levels={3} />
+              </EffectComposer>
+            </Suspense>
           </Canvas>
           <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-black pointer-events-none"></div>
         </div>

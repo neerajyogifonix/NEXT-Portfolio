@@ -1,23 +1,23 @@
 "use client";
 
 import { Canvas } from "@react-three/fiber";
-import { OrbitControls, Sphere, MeshDistortMaterial } from "@react-three/drei";
+import { OrbitControls, Sphere, MeshDistortMaterial, AdaptiveDpr } from "@react-three/drei";
 import { EffectComposer, Bloom } from "@react-three/postprocessing";
 import Header from "../../components/Header";
 import Footer from "../../components/Footer";
-import { useState } from "react";
+import { useState, Suspense } from "react";
 
 function AnimatedSphere() {
   return (
-    <Sphere args={[1, 100, 100]}>
+    <Sphere args={[1, 32, 32]}>
       <MeshDistortMaterial
         color="#6366f1"
         attach="material"
-        distort={0.5}
-        speed={2}
+        distort={0.3}
+        speed={1.5}
         roughness={0.2}
         emissive="#6366f1"
-        emissiveIntensity={0.5}
+        emissiveIntensity={0.3}
       />
     </Sphere>
   );
@@ -72,14 +72,21 @@ export default function ContactPage() {
       {/* Hero Section */}
       <section className="relative w-full h-[50vh] flex items-center justify-center">
         <div className="absolute inset-0 z-0">
-          <Canvas camera={{ fov: 50, position: [0, 0, 3] }}>
-            <OrbitControls enableZoom={false} autoRotate autoRotateSpeed={1} />
-            <ambientLight intensity={0.5} />
-            <pointLight position={[10, 10, 10]} intensity={1} />
-            <AnimatedSphere />
-            <EffectComposer>
-              <Bloom intensity={2} luminanceThreshold={0} luminanceSmoothing={0.9} />
-            </EffectComposer>
+          <Canvas 
+            camera={{ fov: 50, position: [0, 0, 3] }}
+            dpr={[0.5, 1]}
+            gl={{ antialias: false, powerPreference: "high-performance" }}
+          >
+            <Suspense fallback={null}>
+              <AdaptiveDpr pixelated />
+              <OrbitControls enableZoom={false} autoRotate autoRotateSpeed={0.5} enableDamping dampingFactor={0.05} />
+              <ambientLight intensity={0.5} />
+              <pointLight position={[10, 10, 10]} intensity={1} />
+              <AnimatedSphere />
+              <EffectComposer multisampling={0}>
+                <Bloom intensity={1.2} luminanceThreshold={0.2} luminanceSmoothing={0.9} levels={3} />
+              </EffectComposer>
+            </Suspense>
           </Canvas>
           <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-black pointer-events-none"></div>
         </div>

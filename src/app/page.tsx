@@ -1,17 +1,61 @@
 "use client";
 import { Canvas } from "@react-three/fiber";
-import { OrbitControls } from "@react-three/drei";
+import { OrbitControls, AdaptiveDpr, AdaptiveEvents, PerformanceMonitor } from "@react-three/drei";
 import Scene from "./../components/Scene";
-import { Bloom, EffectComposer, ToneMapping, ChromaticAberration } from "@react-three/postprocessing";
+import { Bloom, EffectComposer } from "@react-three/postprocessing";
 import Header from "./../components/Header";
 import Footer from "./../components/Footer";
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useState, Suspense, useCallback } from "react";
+
+// Lazy load the 3D scene for better initial load
+function Scene3D({ dpr }: { dpr: number }) {
+  return (
+    <Suspense fallback={null}>
+      <OrbitControls 
+        autoRotate 
+        autoRotateSpeed={0.8} 
+        enableZoom={false} 
+        enablePan={false}
+        enableDamping={true}
+        dampingFactor={0.05}
+      />
+      <ambientLight intensity={0.4} />
+      <pointLight position={[10, 10, 10]} intensity={1.5} color="#6366f1" />
+      <pointLight position={[-10, -10, -10]} intensity={0.8} color="#a855f7" />
+      <Scene />
+      <EffectComposer multisampling={0}>
+        <Bloom
+          mipmapBlur
+          intensity={1.5}
+          luminanceThreshold={0.2}
+          luminanceSmoothing={0.9}
+          levels={3}
+        />
+      </EffectComposer>
+    </Suspense>
+  );
+}
 
 export default function Home() {
+  const [dpr, setDpr] = useState(1);
+  const [showCanvas, setShowCanvas] = useState(false);
+
+  // Delay canvas render to improve initial load
   useEffect(() => {
     document.documentElement.style.scrollBehavior = 'smooth';
+    // Small delay before showing canvas for smoother initial load
+    const timer = setTimeout(() => setShowCanvas(true), 100);
+    return () => clearTimeout(timer);
   }, []);
+
+  const handlePerformanceIncline = useCallback(() => {
+    setDpr(Math.min(dpr + 0.1, 1.5));
+  }, [dpr]);
+
+  const handlePerformanceDecline = useCallback(() => {
+    setDpr(Math.max(dpr - 0.1, 0.5));
+  }, [dpr]);
 
   return (
     <div className="w-full bg-black overflow-hidden" style={{ width: '100%', backgroundColor: '#000000', margin: 0, padding: 0, overflow: 'hidden' }}>
@@ -20,29 +64,36 @@ export default function Home() {
       {/* Hero Section with 3D Canvas */}
       <section className="relative w-full min-h-screen flex items-center justify-center pt-16">
         <div className="absolute inset-0 z-0">
-          <Canvas flat camera={{ fov: 35 }}>
-            <OrbitControls autoRotate autoRotateSpeed={1.5} enableZoom={false} enablePan={false} />
-            <ambientLight intensity={0.5} />
-            <pointLight position={[10, 10, 10]} intensity={2} color="#6366f1" />
-            <pointLight position={[-10, -10, -10]} intensity={1} color="#a855f7" />
-            <spotLight position={[0, 10, 0]} intensity={1} angle={0.3} penumbra={1} color="#ec4899" />
-            <Scene />
-            <EffectComposer>
-              <Bloom
-                mipmapBlur
-                intensity={2.5}
-                luminanceThreshold={0}
-                luminanceSmoothing={0.9}
-              />
-              <ChromaticAberration offset={[0.001, 0.001]} />
-              <ToneMapping adaptive />
-            </EffectComposer>
-          </Canvas>
+          {showCanvas && (
+            <Canvas 
+              flat 
+              camera={{ fov: 35 }}
+              dpr={dpr}
+              performance={{ min: 0.5, max: 1 }}
+              gl={{ 
+                antialias: false,
+                powerPreference: "high-performance",
+                stencil: false,
+                depth: true
+              }}
+            >
+              <PerformanceMonitor
+                onIncline={handlePerformanceIncline}
+                onDecline={handlePerformanceDecline}
+                flipflops={3}
+                onFallback={() => setDpr(0.5)}
+              >
+                <AdaptiveDpr pixelated />
+                <AdaptiveEvents />
+                <Scene3D dpr={dpr} />
+              </PerformanceMonitor>
+            </Canvas>
+          )}
           {/* Gradient Overlay */}
           <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-black pointer-events-none"></div>
-          {/* Animated gradient circles */}
-          <div className="absolute top-20 left-10 w-96 h-96 bg-indigo-500/20 rounded-full blur-3xl animate-pulse"></div>
-          <div className="absolute bottom-20 right-10 w-96 h-96 bg-purple-500/20 rounded-full blur-3xl animate-pulse" style={{animationDelay: '1s'}}></div>
+          {/* Optimized gradient circles - removed expensive blur animations */}
+          <div className="absolute top-20 left-10 w-96 h-96 bg-indigo-500/15 rounded-full blur-2xl"></div>
+          <div className="absolute bottom-20 right-10 w-96 h-96 bg-purple-500/15 rounded-full blur-2xl"></div>
         </div>
 
         <div className="relative z-10 text-center px-6 max-w-4xl mx-auto">
@@ -262,10 +313,10 @@ export default function Home() {
 
       {/* CTA Section */}
       <section id="contact" className="py-32 px-6 bg-gradient-to-b from-black via-purple-950/10 to-black relative overflow-hidden">
-        {/* Animated background */}
+        {/* Optimized background - static gradients instead of animated */}
         <div className="absolute inset-0">
-          <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl animate-pulse"></div>
-          <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-purple-500/10 rounded-full blur-3xl animate-pulse" style={{animationDelay: '1s'}}></div>
+          <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-indigo-500/10 rounded-full blur-2xl"></div>
+          <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-purple-500/10 rounded-full blur-2xl"></div>
         </div>
         
         <div className="max-w-5xl mx-auto relative">

@@ -1,7 +1,7 @@
 "use client"
 import { useTexture } from "@react-three/drei"
 import { useFrame } from "@react-three/fiber";
-import { useRef, useState } from "react";
+import { useRef, useState, useMemo } from "react";
 import * as THREE from "three";
 
 const Scene = () => {
@@ -10,15 +10,34 @@ const Scene = () => {
     const groupRef = useRef(null);
     const [hovered, setHovered] = useState(false);
 
+    // Memoize particle positions to prevent recalculation
+    const particlePositions = useMemo(() => {
+        return [...Array(8)].map((_, i) => [
+            Math.sin((i / 8) * Math.PI * 2) * 3,
+            (i % 3) - 1, // Deterministic height instead of random
+            Math.cos((i / 8) * Math.PI * 2) * 3
+        ]);
+    }, []);
+
+    // Shared geometry and material for particles (massive performance gain)
+    const particleGeometry = useMemo(() => new THREE.SphereGeometry(0.05, 4, 4), []);
+    const particleMaterial = useMemo(() => new THREE.MeshBasicMaterial({ 
+        color: "#a855f7",
+        transparent: true,
+        opacity: 0.8
+    }), []);
+
+    // Optimized cylinder geometry - reduced segments
+    const cylinderGeometry = useMemo(() => new THREE.CylinderGeometry(2, 2, 2, 16, 8, true), []);
+
     useFrame((state, delta) => {
         if (meshRef.current) {
-            meshRef.current.rotation.y += delta * 0.5;
-            // Add floating animation
-            meshRef.current.position.y = Math.sin(state.clock.elapsedTime) * 0.2;
+            meshRef.current.rotation.y += delta * 0.4;
+            // Simplified floating - less computation
+            meshRef.current.position.y = Math.sin(state.clock.elapsedTime * 0.8) * 0.15;
         }
         if (groupRef.current) {
-            // Slight rotation of the group
-            groupRef.current.rotation.x = Math.sin(state.clock.elapsedTime * 0.3) * 0.1;
+            groupRef.current.rotation.x = Math.sin(state.clock.elapsedTime * 0.2) * 0.08;
         }
     });
 
@@ -28,36 +47,27 @@ const Scene = () => {
                 ref={meshRef}
                 onPointerOver={() => setHovered(true)}
                 onPointerOut={() => setHovered(false)}
-                scale={hovered ? 1.05 : 1}
+                scale={hovered ? 1.03 : 1}
+                geometry={cylinderGeometry}
             >
-                <cylinderGeometry args={[2, 2, 2, 30, 30, true]} />
                 <meshStandardMaterial 
                     map={texture} 
                     transparent 
                     side={THREE.DoubleSide}
                     emissive="#6366f1"
-                    emissiveIntensity={hovered ? 0.3 : 0.1}
-                    metalness={0.8}
-                    roughness={0.2}
+                    emissiveIntensity={hovered ? 0.2 : 0.08}
+                    metalness={0.6}
+                    roughness={0.3}
                 />
             </mesh>
-            {/* Add particle effect */}
-            {[...Array(20)].map((_, i) => (
+            {/* Optimized particles - fewer count, shared geometry/material */}
+            {particlePositions.map((pos, i) => (
                 <mesh
                     key={i}
-                    position={[
-                        Math.sin((i / 20) * Math.PI * 2) * 3,
-                        Math.random() * 4 - 2,
-                        Math.cos((i / 20) * Math.PI * 2) * 3
-                    ]}
-                >
-                    <sphereGeometry args={[0.05, 8, 8]} />
-                    <meshStandardMaterial 
-                        color="#a855f7" 
-                        emissive="#a855f7"
-                        emissiveIntensity={0.5}
-                    />
-                </mesh>
+                    position={pos}
+                    geometry={particleGeometry}
+                    material={particleMaterial}
+                />
             ))}
         </group>
     );

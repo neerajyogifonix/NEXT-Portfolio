@@ -1,22 +1,23 @@
 "use client";
 
 import { Canvas } from "@react-three/fiber";
-import { OrbitControls, Sphere } from "@react-three/drei";
+import { OrbitControls, Sphere, AdaptiveDpr } from "@react-three/drei";
 import { EffectComposer, Bloom } from "@react-three/postprocessing";
 import Header from "../../components/Header";
 import Footer from "../../components/Footer";
+import { Suspense } from "react";
 
 function FloatingSpheres() {
   return (
     <group>
-      <Sphere args={[0.5, 32, 32]} position={[-2, 0, 0]}>
-        <meshStandardMaterial color="#6366f1" emissive="#6366f1" emissiveIntensity={0.5} />
+      <Sphere args={[0.5, 12, 12]} position={[-2, 0, 0]}>
+        <meshBasicMaterial color="#6366f1" />
       </Sphere>
-      <Sphere args={[0.7, 32, 32]} position={[2, 1, -1]}>
-        <meshStandardMaterial color="#a855f7" emissive="#a855f7" emissiveIntensity={0.5} />
+      <Sphere args={[0.7, 12, 12]} position={[2, 1, -1]}>
+        <meshBasicMaterial color="#a855f7" />
       </Sphere>
-      <Sphere args={[0.4, 32, 32]} position={[0, -1, 1]}>
-        <meshStandardMaterial color="#ec4899" emissive="#ec4899" emissiveIntensity={0.5} />
+      <Sphere args={[0.4, 12, 12]} position={[0, -1, 1]}>
+        <meshBasicMaterial color="#ec4899" />
       </Sphere>
     </group>
   );
@@ -30,14 +31,21 @@ export default function AboutPage() {
       {/* Hero Section with 3D */}
       <section className="relative w-full h-[60vh] flex items-center justify-center">
         <div className="absolute inset-0 z-0">
-          <Canvas camera={{ fov: 50, position: [0, 0, 5] }}>
-            <OrbitControls enableZoom={false} autoRotate autoRotateSpeed={1} />
-            <ambientLight intensity={0.5} />
-            <pointLight position={[10, 10, 10]} intensity={1} />
-            <FloatingSpheres />
-            <EffectComposer>
-              <Bloom intensity={2} luminanceThreshold={0} luminanceSmoothing={0.9} />
-            </EffectComposer>
+          <Canvas 
+            camera={{ fov: 50, position: [0, 0, 5] }}
+            dpr={[0.5, 1]}
+            gl={{ antialias: false, powerPreference: "high-performance" }}
+          >
+            <Suspense fallback={null}>
+              <AdaptiveDpr pixelated />
+              <OrbitControls enableZoom={false} autoRotate autoRotateSpeed={0.5} enableDamping dampingFactor={0.05} />
+              <ambientLight intensity={0.5} />
+              <pointLight position={[10, 10, 10]} intensity={1} />
+              <FloatingSpheres />
+              <EffectComposer multisampling={0}>
+                <Bloom intensity={1.2} luminanceThreshold={0.2} luminanceSmoothing={0.9} levels={3} />
+              </EffectComposer>
+            </Suspense>
           </Canvas>
           <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-black pointer-events-none"></div>
         </div>
